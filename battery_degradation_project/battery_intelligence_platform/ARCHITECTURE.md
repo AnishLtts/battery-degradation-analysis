@@ -43,6 +43,11 @@ from the three real entry points.
 > **Update 5:** two sample datasets were removed because the pipeline produced no battery analysis for them: `ev_fleet_telemetry.csv` (driving log, no cycle or capacity) and `no_capacity_dataset.csv` (11 rows from one short discharge). The remaining sample datasets and what each supports are listed in the README.
 >
 > The old shared output folders (`outputs/reports/`, `outputs/graphs/`, `outputs/ica_analysis/`, `outputs/dva_analysis/`, `outputs/soc_analysis/`, `outputs/capacity_estimate/`) were removed, because each dataset now has its own folder. The helper file `synthetic_known_capacity_truth.csv` was also removed; `synthetic_full_truth.csv` holds the same values.
+>
+> **Update 6: packaged Windows app.** `app_entry.py` is a new launcher. Run normally, it opens the GUI. Run with `--run-pipeline`, it runs `core/a_capability_engine.py` with the dataset path on standard input. PyInstaller packages it as `BatteryIntelligence.exe` (one folder, with `core/` and `analytics/` included as source files).
+> - `gui_app.py` detects the packaged build (`sys.frozen`). It then keeps `outputs/` and `samples/` next to the exe, and runs each analysis by starting the exe with `--run-pipeline`. Otherwise it runs the pipeline script directly, as before. It sets `MPLBACKEND=Agg` so no plot windows open during a run.
+> - `core/a_capability_engine.py` now sets `BATTERY_OUTPUT_ROOT` only if it is not already set, so the GUI's chosen folder is kept.
+> - The packaged build forces UTF-8 output in `--run-pipeline` mode, because it ignores `PYTHONIOENCODING`.
 
 ---
 
@@ -106,6 +111,7 @@ flowchart TD
         CE["a_capability_engine.py"]
         DP["h_dataset_profiler.py<br/>('MAIN PROGRAM')"]
         GUI["gui_app.py<br/>(desktop window, runs CE)"]
+        APP["app_entry.py<br/>(packaged .exe launcher)"]
     end
 
     subgraph CORE["core/"]
@@ -148,6 +154,8 @@ flowchart TD
     BA --> CM
     BA --> UN
 
+    APP --> GUI
+    APP -->|"--run-pipeline"| CE
     GUI --> CE
     CE --> FR
     CE --> CM
@@ -261,6 +269,7 @@ Files are named `a_` through `h_` so they list in execution order in the Explore
 | `g_analysis_runner.py` | Thin dispatcher that calls the real analyzer modules and plots results | Normalized DataFrame | Calls into `soh_engine`, `degradation_analyzer`, `ica_analyzer`, `dva_analyzer`, `soc_estimator` |
 | `h_dataset_profiler.py` (see Entry points above) | The real "run everything" pipeline: normalizes units and runs all 4 diagnostics in one go | Dataset file path (typed at prompt) | `outputs/<name>/` folder with diagnostics subfolders |
 | `gui_app.py` (in the platform folder, not `core/`) | Desktop window: choose a dataset, run the pipeline in the background, view that dataset's summary, charts and run log | Dataset file picked in the window | Reads `outputs/<dataset name>/` |
+| `app_entry.py` (in the platform folder) | Launcher for the packaged .exe. Opens the GUI, or with `--run-pipeline` runs `a_capability_engine.py` | Command-line flag; dataset path on standard input | Same as the GUI or pipeline it starts |
 | `saved_column_mappings.json` | Stores manually-confirmed column-name decisions so you aren't asked again | — (data file) | Read/written by `c_column_mapper.py` |
 
 ### analytics/diagnostics/

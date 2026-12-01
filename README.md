@@ -67,6 +67,23 @@ Click **Browse** to choose a dataset, then **Run analysis**. The window shows th
 
 Each dataset has its own results folder, `outputs/<dataset name>/`. The summary and charts always belong to the dataset in the Dataset box. If that dataset hasn't been run, the window says "No results yet" rather than showing another dataset's charts. Some datasets have no ICA, DVA, or SOC results, and the window says so for those charts.
 
+### Packaged Windows app (no Python needed)
+
+For users who don't have Python, build a Windows folder with PyInstaller (run from this folder):
+
+```
+pip install pyinstaller openpyxl
+python -m PyInstaller --noconfirm --onedir --windowed --name BatteryIntelligence ^
+  --add-data "core;core" --add-data "analytics;analytics" ^
+  --hidden-import pandas --hidden-import numpy --hidden-import openpyxl ^
+  --hidden-import matplotlib.pyplot --hidden-import matplotlib.backends.backend_tkagg ^
+  --hidden-import matplotlib.backends.backend_agg app_entry.py
+```
+
+Then create a folder next to `BatteryIntelligence.exe` named `samples` and copy the sample CSVs into it. Results are written to an `outputs` folder next to the exe. Double-click `BatteryIntelligence.exe` to start it. Windows may show a SmartScreen warning because the exe is not code-signed: choose **More info**, then **Run anyway**.
+
+The launcher is `app_entry.py`. Started with `--run-pipeline`, it runs the analysis, so the GUI can run each analysis in its own process. The packaged build needs no Python installation, but the folder is large (about 300 MB) because it includes pandas, NumPy, and Matplotlib.
+
 ## Outputs
 
 Results are written to `outputs/<dataset name>/`. For example, `b0005_discharge_curves.csv` writes to `outputs/b0005_discharge_curves/`. Inside each dataset folder:
