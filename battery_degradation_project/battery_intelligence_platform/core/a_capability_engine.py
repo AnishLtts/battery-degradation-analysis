@@ -381,8 +381,10 @@ if __name__ == "__main__":
     import os
     from pathlib import Path as _Path
     _platform = _Path(__file__).resolve().parent.parent
-    os.environ["BATTERY_OUTPUT_ROOT"] = str(
-        _platform / "outputs" / _Path(dataset_path).stem
+    # Keep a folder already chosen by the GUI or the caller.
+    os.environ.setdefault(
+        "BATTERY_OUTPUT_ROOT",
+        str(_platform / "outputs" / _Path(dataset_path).stem),
     )
 
     try:

@@ -21,10 +21,13 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-PLATFORM_DIR = Path(__file__).resolve().parent
-OUTPUT_DIR = PLATFORM_DIR / "outputs"
+FROZEN = getattr(sys, "frozen", False)  # True when running as the packaged .exe
+PLATFORM_DIR = Path(__file__).resolve().parent  # source files (inside the .exe when frozen)
+# Results and sample data sit next to the .exe when packaged, or in the project when run from source.
+APP_DIR = Path(sys.executable).resolve().parent if FROZEN else PLATFORM_DIR
+OUTPUT_DIR = APP_DIR / "outputs"
 PIPELINE_SCRIPT = PLATFORM_DIR / "core" / "a_capability_engine.py"
-PROJECT_DATA_DIR = PLATFORM_DIR.parent  # where the sample battery CSVs live
+PROJECT_DATA_DIR = APP_DIR / "samples" if FROZEN else PLATFORM_DIR.parent  # sample battery CSVs
 
 CHART_NAMES = [
     "SOH vs cycle",
@@ -214,10 +217,17 @@ class BatteryApp(tk.Tk):
             os.environ,
             PYTHONIOENCODING="utf-8",
             BATTERY_OUTPUT_ROOT=str(run_dir),
+            MPLBACKEND="Agg",  # charts are saved to files; never open plot windows
+        )
+        # In the packaged .exe, the same program re-runs the pipeline when given --run-pipeline.
+        command = (
+            [sys.executable, "--run-pipeline"]
+            if FROZEN
+            else [sys.executable, str(PIPELINE_SCRIPT)]
         )
         try:
             result = subprocess.run(
-                [sys.executable, str(PIPELINE_SCRIPT)],
+                command,
                 input=dataset + "\n",
                 capture_output=True,
                 text=True,
